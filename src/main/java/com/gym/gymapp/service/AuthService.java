@@ -1,29 +1,23 @@
 package com.gym.gymapp.service;
 
-import com.gym.gymapp.exception.AuthException;
-import com.gym.gymapp.exception.NotFoundException;
-import com.gym.gymapp.model.User;
 import com.gym.gymapp.repository.UserRepository;
-import com.gym.gymapp.util.PasswordHasher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Transactional(readOnly = true)
 public class AuthService {
+    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
     private final UserRepository userRepository;
-    private final PasswordHasher hasher;
-
-    public AuthService(UserRepository userRepository, PasswordHasher hasher) {
-        this.userRepository = userRepository;
-        this.hasher = hasher;
+    private final PasswordEncoder passwordEncoder;
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository; this.passwordEncoder = passwordEncoder;
     }
-
-    public User requireAuth(String username, String rawPassword) {
-        User u = userRepository.findByUsernameIgnoreCase(username)
-                .orElseThrow(() -> new NotFoundException("User not found: " + username));
-        if (!hasher.matches(rawPassword, u.getPasswordHash()))
-            throw new AuthException("Invalid credentials");
-        return u;
+    public boolean authenticate(String username, String rawPassword) {
+        logger.debug("Authenticating user {}", username);
+        return userRepository.findByUsername(username)
+                .map(u -> passwordEncoder.matches(rawPassword, u.getPassword()))
+                .orElse(false);
     }
 }

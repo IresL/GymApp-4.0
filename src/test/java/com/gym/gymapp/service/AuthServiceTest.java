@@ -1,40 +1,33 @@
 package com.gym.gymapp.service;
 
-import com.gym.gymapp.exception.AuthException;
-import com.gym.gymapp.model.User;
+import com.gym.gymapp.entity.User;
 import com.gym.gymapp.repository.UserRepository;
-import com.gym.gymapp.util.PasswordHasher;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
-import org.mockito.junit.jupiter.MockitoExtension;
-import com.gym.gymapp.exception.NotFoundException;
+import org.mockito.Mockito;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.assertj.core.api.Assertions.*;
 
-@ExtendWith(MockitoExtension.class)
-class AuthServiceTest {
-
-    @Mock UserRepository userRepository;
-    @Mock PasswordHasher passwordHasher;
-
+public class AuthServiceTest {
     @Test
-    void requireAuth_ok() {
-        User u = new User(); u.setUsername("u"); u.setIsActive(true); u.setPasswordHash("H");
-        when(userRepository.findByUsernameIgnoreCase("u")).thenReturn(Optional.of(u));
-        when(passwordHasher.matches("p","H")).thenReturn(true);
-        new AuthService(userRepository, passwordHasher).requireAuth("u","p");
+    void authenticate_ok() {
+        UserRepository repo = mock(UserRepository.class);
+        PasswordEncoder enc = mock(PasswordEncoder.class);
+        when(repo.findByUsername("john")).thenReturn(Optional.of(new User("john", "HASH", true)));
+        when(enc.matches("secret", "HASH")).thenReturn(true);
+        AuthService svc = new AuthService(repo, enc);
+        assertTrue(svc.authenticate("john", "secret"));
+        verify(repo, times(1)).findByUsername("john");
     }
-
     @Test
-    void requireAuth_fail() {
-        when(userRepository.findByUsernameIgnoreCase("x")).thenReturn(java.util.Optional.empty());
-
-        assertThatThrownBy(() ->
-                new AuthService(userRepository, passwordHasher).requireAuth("x","p"))
-                .isInstanceOf(NotFoundException.class);
+    void authenticate_fail() {
+        UserRepository repo = mock(UserRepository.class);
+        PasswordEncoder enc = mock(PasswordEncoder.class);
+        when(repo.findByUsername("john")).thenReturn(Optional.empty());
+        AuthService svc = new AuthService(repo, enc);
+        assertFalse(svc.authenticate("john", "secret"));
     }
 }

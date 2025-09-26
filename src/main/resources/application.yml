@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: gymapp
+  profiles:
+    active: local
+
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,metrics,prometheus,info
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+info:
+  app:
+    name: GymApp
+    version: 1.0.0
+    description: Gym Management Application
